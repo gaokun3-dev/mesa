@@ -3672,8 +3672,12 @@ tu_allocate_transient_attachments(struct tu_cmd_buffer *cmd, bool sysmem)
 
    for (unsigned i = 0; i < fb->attachment_count; i++) {
       const struct tu_image_view *iview = cmd->state.attachments[i];
+      /* An attachment without bound memory (see the NULL-memory bind path in
+       * tu_image_bind) needs no lazy allocation; don't dereference mem.
+       */
       if (iview && !(iview->image->vk.create_flags &
                      VK_IMAGE_CREATE_SPARSE_BINDING_BIT) &&
+          iview->image->mem &&
           !iview->image->mem->bo &&
           (sysmem || rp->attachments[i].load ||
            rp->attachments[i].load_stencil ||

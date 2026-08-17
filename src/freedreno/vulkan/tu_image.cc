@@ -1003,8 +1003,84 @@ tu_image_bind(struct tu_device *device,
 
    if (!mem) {
 #if DETECT_OS_ANDROID
-      /* TODO handle VkNativeBufferANDROID */
-      UNREACHABLE("VkBindImageMemoryInfo with no memory");
+      /* Android's libvulkan uses deferred binding for swapchain images: the
+       * image is created without VkNativeBufferANDROID and the gralloc buffer
+       * only arrives here, chained into the VkBindImageMemoryInfo with a NULL
+       * memory handle (observed pNext: NATIVE_BUFFER_ANDROID +
+       * BIND_IMAGE_MEMORY_SWAPCHAIN_INFO_KHR, caller ANGLE -> libvulkan).
+       * Leaving the image unbound means iova == 0 and the GPU writes to
+       * address 0 (SMMU translation faults).
+       */
+      const VkNativeBufferANDROID *anb =
+         vk_find_struct_const(bind_info->pNext, NATIVE_BUFFER_ANDROID);
+      if (anb) {
+         /* Build an equivalent create info pointing at this ANB so the two
+          * runtime helpers (both keyed on VkImageCreateInfo) can be reused.
+          */
+         VkImageCreateInfo anb_ci = {
+            .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
+            .pNext = (const void *) anb,
+            .flags = image->vk.create_flags,
+            .imageType = image->vk.image_type,
+            .format = image->vk.format,
+            .extent = image->vk.extent,
+            .mipLevels = image->vk.mip_levels,
+            .arrayLayers = image->vk.array_layers,
+            .samples = (VkSampleCountFlagBits) image->vk.samples,
+            .tiling = image->vk.tiling,
+            .usage = image->vk.usage,
+            .sharingMode = image->vk.sharing_mode,
+            .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED,
+         };
+
+         /* Recompute the layout from the gralloc buffer's real modifier and
+          * plane layout: the image defaults to UBWC while gralloc may hand us
+          * LINEAR, and a stale layout means misplaced rendering and
+          * out-of-bounds writes.
+          */
+         VkImageDrmFormatModifierExplicitCreateInfoEXT anb_eci;
+         VkSubresourceLayout anb_plane_layouts[TU_MAX_PLANE_COUNT];
+         result = vk_android_get_anb_layout(&anb_ci, &anb_eci,
+                                            anb_plane_layouts,
+                                            TU_MAX_PLANE_COUNT);
+         if (result != VK_SUCCESS)
+            return result;
+
+         result = TU_CALLX(device, tu_image_update_layout)(
+            device, image, anb_eci.drmFormatModifier, anb_plane_layouts);
+         if (result != VK_SUCCESS)
+            return result;
+
+         /* Import the dma-buf and bind it.  vk_android_import_anb() stores the
+          * dedicated allocation in vk.anb_memory and calls BindImageMemory2
+          * again with a real memory handle, which takes the normal path below
+          * and sets mem/iova.  BufferQueue re-binds the same image, so free
+          * the previous import first or every rotation leaks a dma-buf.
+          */
+         if (image->vk.anb_memory != VK_NULL_HANDLE) {
+            device->vk.dispatch_table.FreeMemory(tu_device_to_handle(device),
+                                                 image->vk.anb_memory, NULL);
+            image->vk.anb_memory = VK_NULL_HANDLE;
+         }
+
+         return vk_android_import_anb(&device->vk, &anb_ci, NULL, &image->vk);
+      }
+
+      if (image->vk.anb_memory != VK_NULL_HANDLE) {
+         /* Re-bind of an image whose ANB was imported at vkCreateImage time. */
+         mem = tu_device_memory_from_handle(image->vk.anb_memory);
+         offset = 0;
+      } else {
+         /* Nothing to bind.  Skip instead of hitting UNREACHABLE (UB in
+          * release builds), but complain: this image will render at iova 0.
+          */
+         static unsigned n_unbindable = 0;
+         if (n_unbindable++ < 8)
+            mesa_logw("NULL-memory bind without VkNativeBufferANDROID or "
+                      "imported ANB memory (#%u), image %p stays unbound",
+                      n_unbindable, (void *) image);
+         return VK_SUCCESS;
+      }
 #else
       const VkBindImageMemorySwapchainInfoKHR *swapchain_info =
          vk_find_struct_const(bind_info->pNext,
