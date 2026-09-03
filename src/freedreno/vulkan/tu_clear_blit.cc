@@ -3375,8 +3375,7 @@ is_swapped_format(enum pipe_format format, bool is_mutable)
 static bool
 image_is_r8g8(struct tu_image *image)
 {
-   return image->layout[0].cpp == 2 &&
-      vk_format_get_nr_components(image->vk.format) == 2;
+   return image->layout[0].cpp == 2 && fdl_format_is_r8g8(vk_format_to_pipe_format(image->vk.format));
 }
 
 /* Same as image_is_r8g8(), but for the plane being copied, e.g. the UV plane
@@ -3386,7 +3385,7 @@ static bool
 image_plane_is_r8g8(struct tu_image *image, VkImageAspectFlags aspect_mask)
 {
    const struct fdl_layout *layout = &image->layout[tu6_plane_index(image->vk.format, aspect_mask)];
-   return layout->cpp == 2 && util_format_get_nr_components(layout->format) == 2;
+   return layout->cpp == 2 && fdl_format_is_r8g8(layout->format);
 }
 
 template <chip CHIP>
