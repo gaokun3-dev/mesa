@@ -34,6 +34,12 @@ fdl6_get_ubwc_blockwidth(const struct fdl_layout *layout,
       {  0, 0 }, /* cpp = 128 */
    };
 
+   if (layout->format == PIPE_FORMAT_X6R10_UNORM) {
+      *blockwidth = 32;
+      *blockheight = 4;
+      return;
+   }
+
    /* special case for r8g8 and plane 1 of r8_g8b8_420_unorm (NV12) */
    if (fdl6_is_r8g8_layout(layout) ||
       ((layout->format == PIPE_FORMAT_R8_G8B8_420_UNORM) && (layout->plane == 1))) {

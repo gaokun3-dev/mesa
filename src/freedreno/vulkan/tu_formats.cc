@@ -150,6 +150,13 @@ tu_physical_device_get_format_properties(
    if (msrtss_out)
       msrtss_out->optimal = true;
 
+   /* MSAA rendering with these formats hangs the GPU, and Vulkan doesn't allow
+    * exposing these as single-sample-only color attachments.
+    */
+   if (format == PIPE_FORMAT_X6R10_UNORM ||
+       format == PIPE_FORMAT_X6R10X6G10_UNORM)
+      supported_color = false;
+
    /* We don't support BufferToImage/ImageToBuffer for npot formats */
    if (!is_npot)
       buffer |= VK_FORMAT_FEATURE_2_TRANSFER_SRC_BIT | VK_FORMAT_FEATURE_2_TRANSFER_DST_BIT;
