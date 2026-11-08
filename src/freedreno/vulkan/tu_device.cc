@@ -1954,7 +1954,10 @@ tu_physical_device_get_global_priority_properties(const struct tu_physical_devic
       return;
    }
 
-   props->priorityCount = MIN2(pdevice->submitqueue_priority_count, 3);
+   /* REALTIME only makes a difference when the kernel has a higher ring to
+    * put it on, i.e. more than one ring's worth of priority levels.
+    */
+   props->priorityCount = MIN2(pdevice->submitqueue_priority_count, 4);
    switch (props->priorityCount) {
    case 1:
       props->priorities[0] = VK_QUEUE_GLOBAL_PRIORITY_MEDIUM_KHR;
