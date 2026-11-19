@@ -2932,6 +2932,8 @@ tu_CreateDevice(VkPhysicalDevice physicalDevice,
    device->physical_device = physical_device;
    device->device_idx = device->physical_device->device_count++;
    device->vm_bind_fence_fd = -1;
+   device->vk.drop_unsignaled_binary_waits =
+      device->instance->drirc.debug.drop_unsignaled_binary_waits;
 
    result = tu_drm_device_init(device);
    if (result != VK_SUCCESS) {

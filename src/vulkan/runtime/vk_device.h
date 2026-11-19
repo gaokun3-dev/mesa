@@ -321,6 +321,23 @@ struct vk_device {
    /* Link-time optimization disable */
    bool disable_lto;
 
+   /** Drop queue waits on binary semaphores nothing will ever signal
+    *
+    * Waiting on a binary semaphore requires a signal operation on it to have
+    * been submitted already (VUID-vkQueueSubmit-pWaitSemaphores-03238).  Some
+    * applications wait twice on the semaphore they passed to one
+    * vkAcquireNextImageKHR.  The first wait consumes the acquire payload and
+    * the second one waits on the unsignaled permanent payload, which blocks
+    * forever with threaded submit and is rejected by the kernel otherwise.
+    * When this is set, a queue wait on a binary semaphore whose permanent
+    * payload has no submitted signal left that an earlier wait has not
+    * consumed is dropped instead.  Only semaphores whose payload never left
+    * the VkSemaphore are tracked, see vk_semaphore::binary_signals_pending.
+    * Like the temporary payloads, which a failed submit already consumes,
+    * the counts are not rolled back when a submit fails.
+    */
+   bool drop_unsignaled_binary_waits;
+
    struct vk_device_memory_report *memory_reports;
    uint32_t memory_report_count;
 
