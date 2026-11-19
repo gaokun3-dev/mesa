@@ -331,6 +331,10 @@
    DRI_CONF_OPT_B(vk_dont_care_as_load, def, \
                   "Treat VK_ATTACHMENT_LOAD_OP_DONT_CARE as LOAD_OP_LOAD, workaround on tiler GPUs for games that confuse these two load ops")
 
+#define DRI_CONF_VK_DROP_UNSIGNALED_BINARY_WAITS(def) \
+   DRI_CONF_OPT_B(vk_drop_unsignaled_binary_waits, def, \
+                  "Drop queue waits on binary semaphores that have no signal operation submitted, workaround for applications that wait on one swapchain acquire semaphore twice")
+
 #define DRI_CONF_VK_LOWER_TERMINATE_TO_DISCARD(def) \
    DRI_CONF_OPT_B(vk_lower_terminate_to_discard, def, \
                   "Lower terminate to discard (which is implicitly demote)")

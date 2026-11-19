@@ -32,6 +32,7 @@
 #include "vk_log.h"
 #include "vk_physical_device.h"
 #include "vk_queue.h"
+#include "vk_semaphore.h"
 #include "vk_util.h"
 
 #include "c11/threads.h"
@@ -429,7 +430,17 @@ vk_common_QueueSignalReleaseImageANDROID(VkQueue _queue,
       /* see wsi_common_queue_present for the rationale */
       .stageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT,
    };
-   if (device->copy_sync_payloads != NULL) {
+   /* A wait that drop_unsignaled_binary_waits drops must not let the CPU-side
+    * payload copy signal the release fence right away: submit to the queue
+    * instead, so the fence still comes after the work queued before it.
+    */
+   bool drops_wait = false;
+   for (uint32_t i = 0; i < waitSemaphoreCount; i++) {
+      VK_FROM_HANDLE(vk_semaphore, semaphore, pWaitSemaphores[i]);
+      drops_wait |= vk_semaphore_wait_is_unsignaled(device, semaphore);
+   }
+
+   if (device->copy_sync_payloads != NULL && !drops_wait) {
       result = vk_device_copy_semaphore_payloads(
          device, waitSemaphoreCount, wait_infos, 1, &signal_info, 0, NULL);
    } else {

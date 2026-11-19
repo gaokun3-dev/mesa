@@ -766,6 +766,19 @@ vk_device_copy_semaphore_payloads(struct vk_device *device,
          goto fail;
    }
 
+   /* Count the waits on and signals of permanent payloads, see
+    * vk_device::drop_unsignaled_binary_waits.  Before the temporary payloads
+    * are reset, so that a wait on a temporary one is not counted.
+    */
+   for (uint32_t i = 0; i < wait_semaphore_count; i++) {
+      VK_FROM_HANDLE(vk_semaphore, semaphore, wait_semaphores[i].semaphore);
+      vk_semaphore_note_wait(semaphore);
+   }
+   for (uint32_t i = 0; i < signal_semaphore_count; i++) {
+      VK_FROM_HANDLE(vk_semaphore, semaphore, signal_semaphores[i].semaphore);
+      vk_semaphore_note_signal(semaphore);
+   }
+
    /* Reset any temporary semaphores we waited on */
    for (uint32_t i = 0; i < wait_semaphore_count; i++) {
       VK_FROM_HANDLE(vk_semaphore, semaphore, wait_semaphores[i].semaphore);

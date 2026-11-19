@@ -188,6 +188,9 @@ struct tu_instance
    uint32_t force_vk_vendor;
    bool dont_care_as_load;
 
+   /* Copied to vk_device::drop_unsignaled_binary_waits. */
+   bool drop_unsignaled_binary_waits;
+
    /* Conservative LRZ (default true) invalidates LRZ on draws with
     * blend and depth-write enabled, because this can lead to incorrect
     * rendering.  Driconf can be used to disable conservative LRZ for

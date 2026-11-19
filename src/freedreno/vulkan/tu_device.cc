@@ -1820,6 +1820,7 @@ static const driOptionDescription tu_dri_options[] = {
       DRI_CONF_VK_WSI_FORCE_SWAPCHAIN_TO_CURRENT_EXTENT(false)
       DRI_CONF_VK_X11_IGNORE_SUBOPTIMAL(false)
       DRI_CONF_VK_DONT_CARE_AS_LOAD(false)
+      DRI_CONF_VK_DROP_UNSIGNALED_BINARY_WAITS(false)
    DRI_CONF_SECTION_END
 
    DRI_CONF_SECTION_MISCELLANEOUS
@@ -1846,6 +1847,8 @@ tu_init_dri_options(struct tu_instance *instance)
          driQueryOptioni(&instance->dri_options, "force_vk_vendor");
    instance->dont_care_as_load =
          driQueryOptionb(&instance->dri_options, "vk_dont_care_as_load");
+   instance->drop_unsignaled_binary_waits =
+         driQueryOptionb(&instance->dri_options, "vk_drop_unsignaled_binary_waits");
    instance->conservative_lrz =
          !driQueryOptionb(&instance->dri_options, "disable_conservative_lrz");
    instance->reserve_descriptor_set =
@@ -2793,6 +2796,8 @@ tu_CreateDevice(VkPhysicalDevice physicalDevice,
    device->instance = physical_device->instance;
    device->physical_device = physical_device;
    device->device_idx = device->physical_device->device_count++;
+   device->vk.drop_unsignaled_binary_waits =
+      device->instance->drop_unsignaled_binary_waits;
 
    result = tu_drm_device_init(device);
    if (result != VK_SUCCESS) {

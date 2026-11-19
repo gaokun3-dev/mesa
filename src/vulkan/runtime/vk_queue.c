@@ -245,6 +245,9 @@ vk_queue_submit_add_semaphore_wait(struct vk_queue *queue,
 {
    VK_FROM_HANDLE(vk_semaphore, semaphore, wait_info->semaphore);
 
+   if (vk_semaphore_drop_unsignaled_wait(queue->base.device, semaphore))
+      return;
+
    /* From the Vulkan 1.2.194 spec:
     *
     *    "Applications can import a semaphore payload into an existing
@@ -275,6 +278,7 @@ vk_queue_submit_add_semaphore_wait(struct vk_queue *queue,
          submit->_has_binary_permanent_semaphore_wait = true;
       }
 
+      vk_semaphore_note_wait(semaphore);
       sync = &semaphore->permanent;
    }
 
@@ -299,6 +303,7 @@ vk_queue_submit_add_semaphore_signal(struct vk_queue *queue,
 
    struct vk_sync *sync = vk_semaphore_get_active_sync(semaphore);
    uint64_t signal_value = signal_info->value;
+   vk_semaphore_note_signal(semaphore);
    if (semaphore->type == VK_SEMAPHORE_TYPE_TIMELINE) {
       if (signal_value == 0) {
          return vk_queue_set_lost(queue,
