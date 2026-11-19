@@ -38,6 +38,9 @@
 #include "vk_physical_device.h"
 #include "vk_util.h"
 
+#include "util/log.h"
+#include "util/u_atomic.h"
+
 static VkExternalSemaphoreHandleTypeFlags
 vk_sync_semaphore_import_types(const struct vk_sync_type *type,
                                VkSemaphoreType semaphore_type)
@@ -227,6 +230,34 @@ vk_semaphore_reset_temporary(struct vk_device *device,
 
    vk_sync_destroy(device, semaphore->temporary);
    semaphore->temporary = NULL;
+}
+
+bool
+vk_semaphore_wait_is_unsignaled(const struct vk_device *device,
+                                const struct vk_semaphore *semaphore)
+{
+   return device->drop_unsignaled_binary_waits &&
+          semaphore->type == VK_SEMAPHORE_TYPE_BINARY &&
+          semaphore->temporary == NULL &&
+          !semaphore->binary_untracked &&
+          p_atomic_read(&semaphore->binary_signals_pending) == 0;
+}
+
+bool
+vk_semaphore_drop_unsignaled_wait(struct vk_device *device,
+                                  struct vk_semaphore *semaphore)
+{
+   if (!vk_semaphore_wait_is_unsignaled(device, semaphore))
+      return false;
+
+   static bool warned;
+   if (!p_atomic_xchg(&warned, true)) {
+      mesa_logw("Dropping waits on binary semaphores without a submitted "
+                "signal operation (VUID-vkQueueSubmit-pWaitSemaphores-03238), "
+                "first one: %p", (void *)semaphore);
+   }
+
+   return true;
 }
 
 VKAPI_ATTR void VKAPI_CALL
@@ -490,6 +521,8 @@ vk_common_ImportSemaphoreWin32HandleKHR(VkDevice _device,
    if (temporary) {
       vk_semaphore_reset_temporary(device, semaphore);
       semaphore->temporary = temporary;
+   } else {
+      semaphore->binary_untracked = true;
    }
 
    return VK_SUCCESS;
@@ -514,6 +547,8 @@ vk_common_GetSemaphoreWin32HandleKHR(VkDevice _device,
       result = vk_sync_export_win32_handle(device, sync, pHandle);
       if (result != VK_SUCCESS)
          return result;
+      if (sync == &semaphore->permanent)
+         semaphore->binary_untracked = true;
       break;
 
    default:
@@ -620,6 +655,8 @@ vk_common_ImportSemaphoreFdKHR(VkDevice _device,
    if (temporary) {
       vk_semaphore_reset_temporary(device, semaphore);
       semaphore->temporary = temporary;
+   } else {
+      semaphore->binary_untracked = true;
    }
 
    return VK_SUCCESS;
@@ -643,6 +680,8 @@ vk_common_GetSemaphoreFdKHR(VkDevice _device,
       result = vk_sync_export_opaque_fd(device, sync, pFd);
       if (result != VK_SUCCESS)
          return result;
+      if (sync == &semaphore->permanent)
+         semaphore->binary_untracked = true;
       break;
 
    case VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT:
@@ -701,6 +740,7 @@ vk_common_GetSemaphoreFdKHR(VkDevice _device,
          result = vk_sync_reset(device, sync);
          if (unlikely(result != VK_SUCCESS))
             return result;
+         vk_semaphore_note_wait(semaphore);
       }
       break;
 

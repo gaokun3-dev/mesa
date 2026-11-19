@@ -24,7 +24,10 @@ def declare_options():
     debug_options = [
         B("tu_dont_care_as_load", False,
           "Treat VK_ATTACHMENT_LOAD_OP_DONT_CARE as LOAD_OP_LOAD, workaround on tiler GPUs for games that confuse these two load ops",
-          c_name="dont_care_as_load")
+          c_name="dont_care_as_load"),
+        B("tu_drop_unsignaled_binary_waits", False,
+          "Drop queue waits on binary semaphores that have no signal operation submitted, workaround for applications that wait on one swapchain acquire semaphore twice",
+          c_name="drop_unsignaled_binary_waits"),
     ]
 
     perf_options = [
