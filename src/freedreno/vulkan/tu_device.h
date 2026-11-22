@@ -199,6 +199,11 @@ struct tu_instance
     */
    bool conservative_lrz;
 
+   /* vk_dont_care_as_store: STORE_OP_DONT_CARE on attachments the
+    * application passes in is treated as STORE_OP_STORE.
+    */
+   bool dont_care_as_store;
+
    /* If to internally reserve a descriptor set for descriptor set
     * dynamic offsets, a descriptor set can be freed at the cost of
     * being unable to use the feature. As it is a part of the Vulkan

@@ -895,6 +895,32 @@ tu_render_pass_bandwidth_config(struct tu_render_pass *pass)
    }
 }
 
+/* Load and store ops the application passed in, with the
+ * vk_dont_care_as_load / vk_dont_care_as_store workarounds applied. Ops that
+ * Turnip sets itself are left alone: those of internal MSRTSS attachments
+ * and, in dynamic rendering, of resolve attachments, of the fragment density
+ * and shading rate maps and of single-sampled attachments that MSRTSS
+ * replaces. Some of those attachments are not in GMEM, and turning their
+ * load into LOAD_OP_LOAD would load them over GMEM offset 0.
+ */
+static VkAttachmentLoadOp
+app_load_op(const struct tu_device *device, VkAttachmentLoadOp op)
+{
+   if (unlikely(device->instance->dont_care_as_load) &&
+       op == VK_ATTACHMENT_LOAD_OP_DONT_CARE)
+      return VK_ATTACHMENT_LOAD_OP_LOAD;
+   return op;
+}
+
+static VkAttachmentStoreOp
+app_store_op(const struct tu_device *device, VkAttachmentStoreOp op)
+{
+   if (unlikely(device->instance->dont_care_as_store) &&
+       op == VK_ATTACHMENT_STORE_OP_DONT_CARE)
+      return VK_ATTACHMENT_STORE_OP_STORE;
+   return op;
+}
+
 static void
 attachment_set_ops(struct tu_device *device,
                    struct tu_render_pass_attachment *att,
@@ -903,13 +929,6 @@ attachment_set_ops(struct tu_device *device,
                    VkAttachmentStoreOp store_op,
                    VkAttachmentStoreOp stencil_store_op)
 {
-   if (unlikely(device->instance->dont_care_as_load)) {
-      if (load_op == VK_ATTACHMENT_LOAD_OP_DONT_CARE)
-         load_op = VK_ATTACHMENT_LOAD_OP_LOAD;
-      if (stencil_load_op == VK_ATTACHMENT_LOAD_OP_DONT_CARE)
-         stencil_load_op = VK_ATTACHMENT_LOAD_OP_LOAD;
-   }
-
    /* load/store ops */
    att->remapped_clear_att = VK_ATTACHMENT_UNUSED;
    att->clear_mask =
@@ -1118,10 +1137,10 @@ tu_CreateRenderPass2(VkDevice _device,
                                     att,
                                     pCreateInfo->pAttachments[i].samples);
       attachment_set_ops(device, att,
-                         pCreateInfo->pAttachments[i].loadOp,
-                         pCreateInfo->pAttachments[i].stencilLoadOp,
-                         pCreateInfo->pAttachments[i].storeOp,
-                         pCreateInfo->pAttachments[i].stencilStoreOp);
+                         app_load_op(device, pCreateInfo->pAttachments[i].loadOp),
+                         app_load_op(device, pCreateInfo->pAttachments[i].stencilLoadOp),
+                         app_store_op(device, pCreateInfo->pAttachments[i].storeOp),
+                         app_store_op(device, pCreateInfo->pAttachments[i].stencilStoreOp));
    }
 
    uint32_t subpass_attachment_count = 0;
@@ -1494,11 +1513,11 @@ tu_setup_dynamic_render_pass(struct tu_cmd_buffer *cmd_buffer,
       if (msrtss && msrtss->multisampledRenderToSingleSampledEnable &&
           msrtss->rasterizationSamples !=
           (VkSampleCountFlagBits)view->image->layout->nr_samples) {
-         if (att_info->loadOp == VK_ATTACHMENT_LOAD_OP_LOAD)
+         if (app_load_op(device, att_info->loadOp) == VK_ATTACHMENT_LOAD_OP_LOAD)
             subpass->unresolve_attachments[i].attachment = att_idx;
          else
             subpass->unresolve_attachments[i].attachment = VK_ATTACHMENT_UNUSED;
-         if (att_info->storeOp == VK_ATTACHMENT_STORE_OP_STORE) {
+         if (app_store_op(device, att_info->storeOp) == VK_ATTACHMENT_STORE_OP_STORE) {
             subpass->resolve_attachments[i].attachment = att_idx;
             att->resolve_views = info->viewMask;
          } else {
@@ -1508,7 +1527,7 @@ tu_setup_dynamic_render_pass(struct tu_cmd_buffer *cmd_buffer,
          att->will_be_resolved = false;
          attachment_set_ops(device, att, VK_ATTACHMENT_LOAD_OP_NONE,
                             VK_ATTACHMENT_LOAD_OP_NONE,
-                            att_info->storeOp,
+                            app_store_op(device, att_info->storeOp),
                             VK_ATTACHMENT_STORE_OP_NONE);
          att_is_msrtss = true;
          subpass->samples = msrtss->rasterizationSamples;
@@ -1516,8 +1535,9 @@ tu_setup_dynamic_render_pass(struct tu_cmd_buffer *cmd_buffer,
          att->gmem = true;
          att->used_views = info->viewMask;
          att->resolve_views = 0;
-         attachment_set_ops(device, att, att_info->loadOp,
-                            VK_ATTACHMENT_LOAD_OP_NONE, att_info->storeOp,
+         attachment_set_ops(device, att, app_load_op(device, att_info->loadOp),
+                            VK_ATTACHMENT_LOAD_OP_NONE,
+                            app_store_op(device, att_info->storeOp),
                             VK_ATTACHMENT_STORE_OP_NONE);
          subpass->input_attachments[i + 1].patch_input_gmem = true;
          subpass->unresolve_attachments[i].attachment = VK_ATTACHMENT_UNUSED;
@@ -1583,16 +1603,20 @@ tu_setup_dynamic_render_pass(struct tu_cmd_buffer *cmd_buffer,
          bool att_is_msrtss = false;
          VkAttachmentLoadOp load_op =
             (info->pDepthAttachment && info->pDepthAttachment->imageView) ?
-               info->pDepthAttachment->loadOp : VK_ATTACHMENT_LOAD_OP_NONE_EXT;
+               app_load_op(device, info->pDepthAttachment->loadOp) :
+               VK_ATTACHMENT_LOAD_OP_NONE_EXT;
          VkAttachmentLoadOp stencil_load_op =
             (info->pStencilAttachment && info->pStencilAttachment->imageView) ?
-               info->pStencilAttachment->loadOp : VK_ATTACHMENT_LOAD_OP_NONE_EXT;
+               app_load_op(device, info->pStencilAttachment->loadOp) :
+               VK_ATTACHMENT_LOAD_OP_NONE_EXT;
          VkAttachmentStoreOp store_op =
             (info->pDepthAttachment && info->pDepthAttachment->imageView) ?
-               info->pDepthAttachment->storeOp : VK_ATTACHMENT_STORE_OP_NONE_EXT;
+               app_store_op(device, info->pDepthAttachment->storeOp) :
+               VK_ATTACHMENT_STORE_OP_NONE_EXT;
          VkAttachmentStoreOp stencil_store_op =
             (info->pStencilAttachment && info->pStencilAttachment->imageView) ?
-               info->pStencilAttachment->storeOp : VK_ATTACHMENT_STORE_OP_NONE_EXT;
+               app_store_op(device, info->pStencilAttachment->storeOp) :
+               VK_ATTACHMENT_STORE_OP_NONE_EXT;
          if (msrtss && msrtss->multisampledRenderToSingleSampledEnable &&
              msrtss->rasterizationSamples !=
              (VkSampleCountFlagBits)view->image->layout->nr_samples) {
@@ -1780,7 +1804,7 @@ tu_setup_dynamic_render_pass(struct tu_cmd_buffer *cmd_buffer,
                                VK_ATTACHMENT_STORE_OP_DONT_CARE);
             subpass->color_attachments[i].attachment = att_idx;
             att->will_be_resolved =
-               att_info->storeOp == VK_ATTACHMENT_STORE_OP_STORE;
+               app_store_op(device, att_info->storeOp) == VK_ATTACHMENT_STORE_OP_STORE;
          }
       }
 
@@ -1818,10 +1842,12 @@ tu_setup_dynamic_render_pass(struct tu_cmd_buffer *cmd_buffer,
                att->will_be_resolved =
                   (info->pDepthAttachment &&
                    info->pDepthAttachment->imageView &&
-                   info->pDepthAttachment->storeOp == VK_ATTACHMENT_STORE_OP_STORE) ||
+                   app_store_op(device, info->pDepthAttachment->storeOp) ==
+                      VK_ATTACHMENT_STORE_OP_STORE) ||
                   (info->pStencilAttachment &&
                    info->pStencilAttachment->imageView &&
-                   info->pStencilAttachment->storeOp == VK_ATTACHMENT_STORE_OP_STORE);
+                   app_store_op(device, info->pStencilAttachment->storeOp) ==
+                      VK_ATTACHMENT_STORE_OP_STORE);
             }
          }
       }
