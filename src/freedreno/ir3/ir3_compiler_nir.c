@@ -4347,8 +4347,18 @@ read_phi_src(struct ir3_context *ctx, struct ir3_block *blk,
    nir_foreach_phi_src (nsrc, nphi) {
       if (blk->nblock == nsrc->pred) {
          if (nir_src_is_undef(nsrc->src)) {
-            /* Create an ir3 undef */
-            return NULL;
+            /* Write 0 at the end of the predecessor, like emit_undef() does
+             * for every other undefined value. A phi source left undefined
+             * keeps whatever is in the register on this edge, and apps that
+             * read uninitialized variables, or leave a fragment output
+             * unwritten on some path, then get stale values.
+             */
+            type_t type =
+               utype_for_size(ir3_bitsize(ctx, nphi->def.bit_size));
+            struct ir3_builder build =
+               ir3_builder_at(ir3_before_terminator(blk));
+            return create_immed_typed_shared(
+               &build, 0, type, phi->dsts[0]->flags & IR3_REG_SHARED);
          } else {
             /* We need to insert the move at the end of the block */
             struct ir3_block *old_block = ctx->block;
