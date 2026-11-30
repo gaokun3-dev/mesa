@@ -3379,6 +3379,16 @@ image_is_r8g8(struct tu_image *image)
       vk_format_get_nr_components(image->vk.format) == 2;
 }
 
+/* Same as image_is_r8g8(), but for the plane being copied, e.g. the UV plane
+ * of NV12 uses the R8G8 layout even though the image's format isn't R8G8.
+ */
+static bool
+image_plane_is_r8g8(struct tu_image *image, VkImageAspectFlags aspect_mask)
+{
+   const struct fdl_layout *layout = &image->layout[tu6_plane_index(image->vk.format, aspect_mask)];
+   return layout->cpp == 2 && util_format_get_nr_components(layout->format) == 2;
+}
+
 template <chip CHIP>
 static void
 tu_copy_image_to_image(struct tu_cmd_buffer *cmd,
@@ -3456,7 +3466,8 @@ tu_copy_image_to_image(struct tu_cmd_buffer *cmd,
       src_format = dst_format;
    } else if (!dst_image->layout[0].tile_mode) {
       dst_format = src_format;
-   } else if (image_is_r8g8(src_image) != image_is_r8g8(dst_image)) {
+   } else if (image_plane_is_r8g8(src_image, info->srcSubresource.aspectMask) !=
+              image_plane_is_r8g8(dst_image, info->dstSubresource.aspectMask)) {
       /* We can't currently copy r8g8 images to/from other cpp=2 images,
        * due to the different tile layout.
        */
