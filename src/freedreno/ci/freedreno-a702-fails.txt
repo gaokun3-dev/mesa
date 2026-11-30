@@ -107,12 +107,6 @@ dEQP-VK.shader_object.misc.state.pipeline.vert.depth.bias,Fail
 dEQP-VK.shader_object.misc.state.pipeline.vert_frag.depth.bias,Fail
 gmem-dEQP-VK.shader_object.misc.state.pipeline.vert.depth.bias,Fail
 
-dEQP-VK.ycbcr.copy.a1b5g5r5_unorm_pack16.g8_b8r8_2plane_420_unorm.optimal_optimal,Fail
-dEQP-VK.ycbcr.copy.a4b4g4r4_unorm_pack16.g8_b8r8_2plane_420_unorm.optimal_optimal,Fail
-dEQP-VK.ycbcr.copy.b5g6r5_unorm_pack16.g8_b8r8_2plane_420_unorm.optimal_optimal,Fail
-dEQP-VK.ycbcr.copy.r16_unorm.g8_b8r8_2plane_420_unorm.optimal_optimal,Fail
-gmem-dEQP-VK.ycbcr.copy.a4b4g4r4_unorm_pack16.g8_b8r8_2plane_420_unorm.optimal_optimal,Fail
-
 # Only failing with GMEM
 gmem-dEQP-VK.memory.pipeline_barrier.host_write_storage_buffer.1048576,Fail
 gmem-dEQP-VK.memory.pipeline_barrier.host_write_storage_texel_buffer.1024,Fail
