@@ -1,0 +1,151 @@
+# Copyright 2026 The Magma GPU Project
+# SPDX-License-Identifier: MIT
+#
+# meson2hermetic project configuration for the Huawei MateBook E Go
+# (gaokun3, SC8280XP, Adreno 690) on Android 17. Based on upstream Mesa's
+# src/gfxstream/hermetic/android/aosp_mesa3d.toml, with these changes:
+#   1. aosp_reference_embedded_drivers is replaced by gaokun_turnip, which
+#      builds Turnip for the mainline msm kernel driver only (this device
+#      has no KGSL).
+#   2. The vulkan_freedreno -> vulkan.freedreno target rename is kept.
+#   3. aosp_reference_drivers and gaokun_turnip both set
+#      platform-sdk-version = 37. The other upstream configurations
+#      (aosp_reference_drivers apart from this, aosp_emulated_android_gfxstream
+#      and aosp_host_lavapipe) are kept, since goldfish and gfxstream refer
+#      to their modules by name when Soong parses the tree.
+#
+# The generator merges the configurations of a platform (android_arm64)
+# into select() statements, so options that affect shared modules must
+# agree:
+#   - zlib enabled and zstd disabled in both (see dependencies.toml);
+#   - platform-sdk-version = 37 in both, which avoids defining
+#     -DANDROID_API_LEVEL twice and lets ANDROID_STRICT expose
+#     VK_KHR_maintenance7, VK_KHR_compute_shader_derivatives and
+#     VK_KHR_shader_relaxed_extended_instruction (hidden with the default
+#     of 35);
+#   - gaokun_turnip keeps the default android-strict = true, so the merged
+#     arm64 branch builds with -DANDROID_STRICT.
+[project]
+project_name = 'aosp_mesa3d'
+project_path = 'external/mesa3d'
+build_system = 'soong'
+handwritten_modules = 'gfxstream_workaround.txt'
+
+[copyright]
+license_name = "external_mesa3d_license"
+licenses = ["MIT", "Apache-2.0", "GPL-1.0-or-later", "GPL-2.0-only"]
+license_texts = ["LICENSE"]
+
+[target_renames]
+vulkan_lvp = "vulkan.lvp"
+vulkan_gfxstream = "vulkan.ranchu"
+vulkan_freedreno = "vulkan.freedreno"
+
+[custom_target]
+[custom_target.workarounds]
+skip_export_include_dirs = [
+    "gfxstream_guest_vk_autogen",
+    "vulkan_gfxstream_header",
+]
+
+[[custom_variable]]
+namespace = "aosp_mesa3d"
+name = "perfetto"
+possible_values = ["true", "default"]
+default_value = "default"
+
+[[config]]
+config_name = 'aosp_reference_drivers'
+
+[config.platforms]
+host_platforms = [
+    "android_arm64",
+    "android_x86_64",
+    "android_x86"
+]
+build_platforms = ["linux_glibc_x86_64"]
+
+[config.static_options]
+glx = "disabled"
+# Lavapipe is loaded into SP-HAL clients (SurfaceFlinger, apps), which
+# can only load vendor libraries labeled same_process_hal_file.
+# libz is labeled, libzstd is not.
+zlib = "enabled"
+zstd = "disabled"
+platforms = "android"
+android-strict = false
+# gaokun3: same as gaokun_turnip, so that the arm64 branch does not define
+# -DANDROID_API_LEVEL twice.
+platform-sdk-version = 37
+vulkan-drivers = "gfxstream,swrast"
+gallium-drivers = ""
+virtgpu_kumquat = true
+opengl = false
+egl = "disabled"
+
+[config.variable_options]
+perfetto = [
+    { value = true, select = "aosp_mesa3d:perfetto=true" },
+    { value = false, select = "aosp_mesa3d:perfetto=default" }
+]
+
+# gaokun3: Turnip (freedreno Vulkan), for arm64 and the msm kernel driver
+# only. Builds /vendor/lib64/hw/vulkan.freedreno.so, which is loaded
+# through ro.hardware.vulkan=freedreno. GLES comes from ANGLE on top of
+# Vulkan, so EGL, GBM and GL are disabled.
+[[config]]
+config_name = 'gaokun_turnip'
+
+[config.platforms]
+host_platforms = [
+    "android_arm64",
+]
+build_platforms = ["linux_glibc_x86_64"]
+
+[config.static_options]
+glx = "disabled"
+zlib = "enabled"
+zstd = "disabled"
+platforms = "android"
+vulkan-drivers = "freedreno"
+freedreno-kmds = "msm"
+# Android 17 is SDK 37. This decides which Vulkan extensions ANDROID_STRICT
+# exposes (see the header).
+platform-sdk-version = 37
+gallium-drivers = ""
+opengl = false
+egl = "disabled"
+
+[[config]]
+config_name = 'aosp_emulated_android_gfxstream'
+
+[config.platforms]
+host_platforms = ["linux_glibc_x86_64", "linux_musl_x86_64", "linux_musl_aarch64"]
+build_platforms = ["linux_glibc_x86_64"]
+
+[config.static_options]
+glx = "disabled"
+zlib = "disabled"
+platforms = "android"
+android-stub = true
+vulkan-drivers = "gfxstream"
+gallium-drivers = ""
+virtgpu_kumquat = true
+opengl = false
+egl = "disabled"
+
+[[config]]
+config_name = 'aosp_host_lavapipe'
+
+[config.platforms]
+host_platforms = ["linux_glibc_x86_64", "linux_musl_x86_64", "linux_musl_aarch64"]
+build_platforms = ["linux_glibc_x86_64"]
+
+[config.static_options]
+glx = "disabled"
+zlib = "disabled"
+platforms = ""
+vulkan-drivers = "swrast"
+gallium-drivers = ""
+opengl = false
+egl = "disabled"
