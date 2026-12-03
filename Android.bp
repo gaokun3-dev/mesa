@@ -2,10 +2,10 @@
  * Copyright (C) 2025-2026 The Magma GPU Project
  * SPDX-License-Identifier: Apache-2.0
  *
- * Generated via:
- *   https://github.com/mesonbuild/meson/tree/master/mesonbuild/convert
+ * Generated via meson convert.  Submit patches here:
+ *   https://github.com/mesonbuild/meson
  *
- * Submit patches, do not hand-edit.
+ * Do not hand-edit.
  *
  */
 
@@ -29,10 +29,27 @@ license {
 }
 
 cc_defaults {
+    name: "_trial_c",
+    vendor: true,
+    cppflags: select((arch(), os()), {
+        ("arm64", "android"): [
+            "-Wno-unused-function",
+        ],
+        (default, default): [],
+    }),
+}
+
+cc_defaults {
     name: "_trial_msvc",
     vendor: true,
     host_supported: true,
     cflags: [
+        "-Werror=gnu-empty-initializer",
+        "-Werror=pointer-arith",
+        "-Werror=vla",
+        "-Wgnu-pointer-arith",
+    ],
+    cppflags: [
         "-Werror=gnu-empty-initializer",
         "-Werror=pointer-arith",
         "-Werror=vla",
@@ -81,7 +98,6 @@ cc_defaults {
         "-DHAVE_FUNC_ATTRIBUTE_FORMAT",
         "-DHAVE_FUNC_ATTRIBUTE_MALLOC",
         "-DHAVE_FUNC_ATTRIBUTE_NORETURN",
-        "-DHAVE_FUNC_ATTRIBUTE_OPTIMIZE",
         "-DHAVE_FUNC_ATTRIBUTE_PACKED",
         "-DHAVE_FUNC_ATTRIBUTE_PURE",
         "-DHAVE_FUNC_ATTRIBUTE_RETURNS_NONNULL",
@@ -90,8 +106,6 @@ cc_defaults {
         "-DHAVE_FUNC_ATTRIBUTE_WARN_UNUSED_RESULT",
         "-DHAVE_FUNC_ATTRIBUTE_WEAK",
         "-DHAVE_GFX_COMPUTE",
-        "-DHAVE_GNU_QSORT_R",
-        "-DHAVE_ISSIGNALING",
         "-DHAVE_LIBDRM",
         "-DHAVE_LINUX_FUTEX_H",
         "-DHAVE_MKOSTEMP",
@@ -102,7 +116,6 @@ cc_defaults {
         "-DHAVE_POSIX_FALLOCATE",
         "-DHAVE_POSIX_MEMALIGN",
         "-DHAVE_PTHREAD",
-        "-DHAVE_RANDOM_R",
         "-DHAVE_RENDERDOC_INTEGRATION=true",
         "-DHAVE_STRTOD_L",
         "-DHAVE_STRTOF",
@@ -111,7 +124,7 @@ cc_defaults {
         "-DHAVE_SYSCONF",
         "-DHAVE_SYS_INOTIFY_H",
         "-DHAVE_SYS_SHM_H",
-        "-DHAVE_ZSTD",
+        "-DHAVE_ZLIB",
         "-DHAVE___BUILTIN_ADD_OVERFLOW",
         "-DHAVE___BUILTIN_BSWAP32",
         "-DHAVE___BUILTIN_BSWAP64",
@@ -162,7 +175,6 @@ cc_defaults {
         "-Wformat-security",
         "-Wimplicit-fallthrough",
         "-Wmisleading-indentation",
-        "-Wno-error=maybe-uninitialized",
         "-Wno-format-truncation",
         "-Wno-microsoft-enum-value",
         "-Wno-missing-field-initializers",
@@ -175,13 +187,12 @@ cc_defaults {
         "-fno-trapping-math",
     ] + select(os(), {
         "android": [
-            "-DANDROID_API_LEVEL=35",
+            "-DANDROID_API_LEVEL=37",
             "-DHAVE_ANDROID_PLATFORM",
             "-DHAVE_GETRANDOM",
             "-DHAVE_LINUX_UDMABUF_H",
             "-DHAVE_MEMFD_CREATE",
             "-DHAVE_REALLOCARRAY",
-            "-DHAVE_SYS_SYSCTL_H",
             "-DHAVE_THRD_CREATE",
             "-DHAVE_XLOCALE_H",
             "-fno-emulated-tls",
@@ -216,24 +227,40 @@ cc_defaults {
             "-msse2",
             "-mstackrealign",
         ],
+        ("arm64", "android"): [
+            "-DANDROID_STRICT",
+        ],
+        ("x86_64", "linux_glibc"): [
+            "-DALLOW_KCMP",
+            "-DHAVE_FUNC_ATTRIBUTE_OPTIMIZE",
+            "-DHAVE_GNU_QSORT_R",
+            "-DHAVE_ISSIGNALING",
+            "-DHAVE_RANDOM_R",
+            "-DHAVE_SECURE_GETENV",
+            "-D__INTRODUCED_IN(api_level)=",
+            "-Wno-error=maybe-uninitialized",
+        ],
+        ("x86_64", "linux_musl"): [
+            "-DALLOW_KCMP",
+            "-DHAVE_FUNC_ATTRIBUTE_OPTIMIZE",
+            "-DHAVE_GNU_QSORT_R",
+            "-DHAVE_ISSIGNALING",
+            "-DHAVE_RANDOM_R",
+            "-DHAVE_SECURE_GETENV",
+            "-D__INTRODUCED_IN(api_level)=",
+            "-Wno-error=maybe-uninitialized",
+        ],
+        ("arm64", "linux_musl"): [
+            "-DALLOW_KCMP",
+            "-DHAVE_FUNC_ATTRIBUTE_OPTIMIZE",
+            "-DHAVE_GNU_QSORT_R",
+            "-DHAVE_ISSIGNALING",
+            "-DHAVE_RANDOM_R",
+            "-DHAVE_SECURE_GETENV",
+            "-D__INTRODUCED_IN(api_level)=",
+            "-Wno-error=maybe-uninitialized",
+        ],
         (default, default): [],
-    }) + select((arch(), os(), soong_config_variable("aosp_mesa3d", "perfetto")), {
-        ("x86_64", "linux_glibc", default): [
-            "-DALLOW_KCMP",
-            "-DHAVE_SECURE_GETENV",
-            "-D__INTRODUCED_IN(api_level)=",
-        ],
-        ("x86_64", "linux_musl", default): [
-            "-DALLOW_KCMP",
-            "-DHAVE_SECURE_GETENV",
-            "-D__INTRODUCED_IN(api_level)=",
-        ],
-        ("arm64", "linux_musl", default): [
-            "-DALLOW_KCMP",
-            "-DHAVE_SECURE_GETENV",
-            "-D__INTRODUCED_IN(api_level)=",
-        ],
-        (default, default, default): [],
     }),
     target: {
         host: {
@@ -283,7 +310,6 @@ cc_defaults {
         "-DHAVE_FUNC_ATTRIBUTE_FORMAT",
         "-DHAVE_FUNC_ATTRIBUTE_MALLOC",
         "-DHAVE_FUNC_ATTRIBUTE_NORETURN",
-        "-DHAVE_FUNC_ATTRIBUTE_OPTIMIZE",
         "-DHAVE_FUNC_ATTRIBUTE_PACKED",
         "-DHAVE_FUNC_ATTRIBUTE_PURE",
         "-DHAVE_FUNC_ATTRIBUTE_RETURNS_NONNULL",
@@ -292,8 +318,6 @@ cc_defaults {
         "-DHAVE_FUNC_ATTRIBUTE_WARN_UNUSED_RESULT",
         "-DHAVE_FUNC_ATTRIBUTE_WEAK",
         "-DHAVE_GFX_COMPUTE",
-        "-DHAVE_GNU_QSORT_R",
-        "-DHAVE_ISSIGNALING",
         "-DHAVE_LIBDRM",
         "-DHAVE_LINUX_FUTEX_H",
         "-DHAVE_MKOSTEMP",
@@ -304,7 +328,6 @@ cc_defaults {
         "-DHAVE_POSIX_FALLOCATE",
         "-DHAVE_POSIX_MEMALIGN",
         "-DHAVE_PTHREAD",
-        "-DHAVE_RANDOM_R",
         "-DHAVE_RENDERDOC_INTEGRATION=true",
         "-DHAVE_STRTOD_L",
         "-DHAVE_STRTOF",
@@ -313,7 +336,7 @@ cc_defaults {
         "-DHAVE_SYSCONF",
         "-DHAVE_SYS_INOTIFY_H",
         "-DHAVE_SYS_SHM_H",
-        "-DHAVE_ZSTD",
+        "-DHAVE_ZLIB",
         "-DHAVE___BUILTIN_ADD_OVERFLOW",
         "-DHAVE___BUILTIN_BSWAP32",
         "-DHAVE___BUILTIN_BSWAP64",
@@ -358,7 +381,6 @@ cc_defaults {
         "-Werror=return-type",
         "-Wformat-security",
         "-Wmisleading-indentation",
-        "-Wno-error=maybe-uninitialized",
         "-Wno-format-truncation",
         "-Wno-microsoft-enum-value",
         "-Wno-missing-field-initializers",
@@ -370,13 +392,12 @@ cc_defaults {
         "-fno-trapping-math",
     ] + select(os(), {
         "android": [
-            "-DANDROID_API_LEVEL=35",
+            "-DANDROID_API_LEVEL=37",
             "-DHAVE_ANDROID_PLATFORM",
             "-DHAVE_GETRANDOM",
             "-DHAVE_LINUX_UDMABUF_H",
             "-DHAVE_MEMFD_CREATE",
             "-DHAVE_REALLOCARRAY",
-            "-DHAVE_SYS_SYSCTL_H",
             "-DHAVE_THRD_CREATE",
             "-DHAVE_XLOCALE_H",
             "-fno-emulated-tls",
@@ -411,24 +432,40 @@ cc_defaults {
             "-msse2",
             "-mstackrealign",
         ],
+        ("arm64", "android"): [
+            "-DANDROID_STRICT",
+        ],
+        ("x86_64", "linux_glibc"): [
+            "-DALLOW_KCMP",
+            "-DHAVE_FUNC_ATTRIBUTE_OPTIMIZE",
+            "-DHAVE_GNU_QSORT_R",
+            "-DHAVE_ISSIGNALING",
+            "-DHAVE_RANDOM_R",
+            "-DHAVE_SECURE_GETENV",
+            "-D__INTRODUCED_IN(api_level)=",
+            "-Wno-error=maybe-uninitialized",
+        ],
+        ("x86_64", "linux_musl"): [
+            "-DALLOW_KCMP",
+            "-DHAVE_FUNC_ATTRIBUTE_OPTIMIZE",
+            "-DHAVE_GNU_QSORT_R",
+            "-DHAVE_ISSIGNALING",
+            "-DHAVE_RANDOM_R",
+            "-DHAVE_SECURE_GETENV",
+            "-D__INTRODUCED_IN(api_level)=",
+            "-Wno-error=maybe-uninitialized",
+        ],
+        ("arm64", "linux_musl"): [
+            "-DALLOW_KCMP",
+            "-DHAVE_FUNC_ATTRIBUTE_OPTIMIZE",
+            "-DHAVE_GNU_QSORT_R",
+            "-DHAVE_ISSIGNALING",
+            "-DHAVE_RANDOM_R",
+            "-DHAVE_SECURE_GETENV",
+            "-D__INTRODUCED_IN(api_level)=",
+            "-Wno-error=maybe-uninitialized",
+        ],
         (default, default): [],
-    }) + select((arch(), os(), soong_config_variable("aosp_mesa3d", "perfetto")), {
-        ("x86_64", "linux_glibc", default): [
-            "-DALLOW_KCMP",
-            "-DHAVE_SECURE_GETENV",
-            "-D__INTRODUCED_IN(api_level)=",
-        ],
-        ("x86_64", "linux_musl", default): [
-            "-DALLOW_KCMP",
-            "-DHAVE_SECURE_GETENV",
-            "-D__INTRODUCED_IN(api_level)=",
-        ],
-        ("arm64", "linux_musl", default): [
-            "-DALLOW_KCMP",
-            "-DHAVE_SECURE_GETENV",
-            "-D__INTRODUCED_IN(api_level)=",
-        ],
-        (default, default, default): [],
     }),
     target: {
         host: {
@@ -459,6 +496,17 @@ cc_defaults {
     ldflags: [
         "-Wl,-Bsymbolic",
     ],
+}
+
+cc_defaults {
+    name: "ld_args_build_id",
+    vendor: true,
+    ldflags: select((arch(), os()), {
+        ("arm64", "android"): [
+            "-Wl,--build-id=sha1",
+        ],
+        (default, default): [],
+    }),
 }
 
 cc_defaults {

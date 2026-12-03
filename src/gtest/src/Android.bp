@@ -2,10 +2,10 @@
  * Copyright (C) 2025-2026 The Magma GPU Project
  * SPDX-License-Identifier: Apache-2.0
  *
- * Generated via:
- *   https://github.com/mesonbuild/meson/tree/master/mesonbuild/convert
+ * Generated via meson convert.  Submit patches here:
+ *   https://github.com/mesonbuild/meson
  *
- * Submit patches, do not hand-edit.
+ * Do not hand-edit.
  *
  */
 
@@ -15,15 +15,9 @@ package {
 }
 
 filegroup {
-    name: "gtest-all_cc_impl",
+    name: "gtest_fg",
     srcs: [
         "gtest-all.cc",
-    ],
-}
-
-filegroup {
-    name: "gtest_main_cc_impl",
-    srcs: [
         "gtest_main.cc",
     ],
 }

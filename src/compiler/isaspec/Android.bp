@@ -2,16 +2,53 @@
  * Copyright (C) 2025-2026 The Magma GPU Project
  * SPDX-License-Identifier: Apache-2.0
  *
- * Generated via:
- *   https://github.com/mesonbuild/meson/tree/master/mesonbuild/convert
+ * Generated via meson convert.  Submit patches here:
+ *   https://github.com/mesonbuild/meson
  *
- * Submit patches, do not hand-edit.
+ * Do not hand-edit.
  *
  */
 
 package {
     // See: http://go/android-license-faq
     default_applicable_licenses: ["external_mesa3d_license"],
+}
+
+python_binary_host {
+    name: "decode_py_binary",
+    main: "decode.py",
+    srcs: [
+        "decode.py",
+        "isa.py",
+    ],
+    libs: [
+        "mako",
+        "pyyaml",
+    ],
+}
+
+python_binary_host {
+    name: "encode_py_binary",
+    main: "encode.py",
+    srcs: [
+        "encode.py",
+        "isa.py",
+    ],
+    libs: [
+        "mako",
+        "pyyaml",
+    ],
+}
+
+cc_library_headers {
+    name: "inc_src_compiler_isaspec",
+    vendor: true,
+    export_include_dirs: select((arch(), os()), {
+        ("arm64", "android"): [
+            ".",
+        ],
+        (default, default): [],
+    }),
 }
 
 cc_defaults {
@@ -21,6 +58,7 @@ cc_defaults {
     cflags: [
         "-DXXH_FORCE_ALIGN_CHECK=0",
         "-DXXH_FORCE_MEMORY_ACCESS=0",
+        "-fvisibility=hidden",
     ],
 }
 
@@ -31,6 +69,7 @@ cc_defaults {
     cppflags: [
         "-DXXH_FORCE_ALIGN_CHECK=0",
         "-DXXH_FORCE_MEMORY_ACCESS=0",
+        "-fvisibility=hidden",
     ],
 }
 
@@ -88,7 +127,7 @@ cc_library_static {
     }),
     shared_libs: [
         "libdrm",
-        "libzstd",
+        "libz",
     ] + select(os(), {
         "android": [
             "libcutils",

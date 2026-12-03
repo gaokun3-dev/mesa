@@ -2,10 +2,10 @@
  * Copyright (C) 2025-2026 The Magma GPU Project
  * SPDX-License-Identifier: Apache-2.0
  *
- * Generated via:
- *   https://github.com/mesonbuild/meson/tree/master/mesonbuild/convert
+ * Generated via meson convert.  Submit patches here:
+ *   https://github.com/mesonbuild/meson
  *
- * Submit patches, do not hand-edit.
+ * Do not hand-edit.
  *
  */
 
@@ -37,19 +37,19 @@ cc_defaults {
         "-DVK_GRAPHICS_VERSION_1_3",
         "-DVK_GRAPHICS_VERSION_1_4",
         "-D_FILE_OFFSET_BITS=64",
-    ] + select((arch(), os(), soong_config_variable("aosp_mesa3d", "perfetto")), {
-        ("x86_64", "linux_glibc", default): [
+    ] + select((arch(), os()), {
+        ("x86_64", "linux_glibc"): [
             "-DEND2END_TESTS",
             "-DVK_USE_PLATFORM_ANDROID_KHR",
         ],
-        ("x86_64", "linux_musl", default): [
+        ("x86_64", "linux_musl"): [
             "-DEND2END_TESTS",
             "-DVK_USE_PLATFORM_ANDROID_KHR",
         ],
-        ("arm64", "linux_musl", default): [
+        ("arm64", "linux_musl"): [
             "-DEND2END_TESTS",
             "-DVK_USE_PLATFORM_ANDROID_KHR",
         ],
-        (default, default, default): [],
+        (default, default): [],
     }),
 }

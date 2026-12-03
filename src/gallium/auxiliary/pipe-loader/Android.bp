@@ -2,10 +2,10 @@
  * Copyright (C) 2025-2026 The Magma GPU Project
  * SPDX-License-Identifier: Apache-2.0
  *
- * Generated via:
- *   https://github.com/mesonbuild/meson/tree/master/mesonbuild/convert
+ * Generated via meson convert.  Submit patches here:
+ *   https://github.com/mesonbuild/meson
  *
- * Submit patches, do not hand-edit.
+ * Do not hand-edit.
  *
  */
 
@@ -21,6 +21,7 @@ cc_defaults {
     cflags: [
         "-DXXH_FORCE_ALIGN_CHECK=0",
         "-DXXH_FORCE_MEMORY_ACCESS=0",
+        "-fvisibility=hidden",
     ],
 }
 
@@ -31,6 +32,7 @@ cc_defaults {
     cppflags: [
         "-DXXH_FORCE_ALIGN_CHECK=0",
         "-DXXH_FORCE_MEMORY_ACCESS=0",
+        "-fvisibility=hidden",
     ],
 }
 
@@ -98,7 +100,7 @@ cc_library_static {
     }),
     shared_libs: [
         "libdrm",
-        "libzstd",
+        "libz",
     ] + select(os(), {
         "android": [
             "libcutils",

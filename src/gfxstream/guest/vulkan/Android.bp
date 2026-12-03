@@ -2,10 +2,10 @@
  * Copyright (C) 2025-2026 The Magma GPU Project
  * SPDX-License-Identifier: Apache-2.0
  *
- * Generated via:
- *   https://github.com/mesonbuild/meson/tree/master/mesonbuild/convert
+ * Generated via meson convert.  Submit patches here:
+ *   https://github.com/mesonbuild/meson
  *
- * Submit patches, do not hand-edit.
+ * Do not hand-edit.
  *
  */
 
@@ -55,12 +55,14 @@ cc_library_shared {
     ],
     header_libs: [
         "inc_aemu",
+        "inc_compiler",
         "inc_connection_manager",
         "inc_gfxstream_android",
         "inc_gfxstream_vk_stubs",
         "inc_goldfish_address_space",
         "inc_guest_iostream",
         "inc_include",
+        "inc_nir",
         "inc_platform_virtgpu",
         "inc_src",
         "inc_src_vulkan_runtime",
@@ -77,9 +79,15 @@ cc_library_shared {
         default: [],
     }),
     generated_headers: [
+        "builtin_types.h",
         "gfxstream_guest_vk_autogen_headers",
         "gfxstream_vk_entrypoints_headers",
         "git_sha1.h",
+        "ir_expression_operation.h",
+        "nir_builder_opcodes.h",
+        "nir_intrinsics.h",
+        "nir_intrinsics_indices.h",
+        "nir_opcodes.h",
         "shader_stats.h",
         "spirv_info_headers",
         "u_format_gen.h",
@@ -87,21 +95,21 @@ cc_library_shared {
         "vk_cmd_queue_headers",
         "vk_common_entrypoints_headers",
         "vk_dispatch_table_headers",
+        "vk_dispatch_trampolines_headers",
         "vk_enum_to_str_headers",
         "vk_extensions_headers",
+        "vk_format_info_headers",
         "vk_physical_device_features_headers",
         "vk_physical_device_properties_headers",
         "vk_struct_type_cast",
         "vulkan_gfxstream_header",
         "wsi_entrypoints_headers",
     ],
-    generated_sources: [
-        "gfxstream_guest_vk_autogen_impl",
-        "gfxstream_vk_entrypoints_impl",
-    ],
     srcs: [
-        ":files_lib_vulkan_enc_android_impl",
-        ":files_lib_vulkan_enc_impl",
+        ":files_lib_vulkan_enc",
+        ":files_lib_vulkan_enc_android",
+        ":gfxstream_guest_vk_autogen_impl",
+        ":gfxstream_vk_entrypoints_impl",
         "gfxstream_vk_cmd.cpp",
         "gfxstream_vk_device.cpp",
         "gfxstream_vk_wsi.cpp",
@@ -156,7 +164,8 @@ cc_library_shared {
         "libOpenglCodecCommon",
         "libbase",
         "libdrm",
-        "libzstd",
+        "libutils",
+        "libz",
     ] + select(os(), {
         "android": [
             "libcutils",
@@ -164,31 +173,32 @@ cc_library_shared {
             "liblog",
             "libnativewindow",
             "libsync",
+            "libui",
         ],
         default: [],
-    }) + select((arch(), os(), soong_config_variable("aosp_mesa3d", "perfetto")), {
-        ("x86_64", "linux_glibc", default): [
+    }) + select((arch(), os()), {
+        ("x86_64", "linux_glibc"): [
             "cutils",
             "hardware",
             "log",
             "nativewindow",
             "sync",
         ],
-        ("x86_64", "linux_musl", default): [
+        ("x86_64", "linux_musl"): [
             "cutils",
             "hardware",
             "log",
             "nativewindow",
             "sync",
         ],
-        ("arm64", "linux_musl", default): [
+        ("arm64", "linux_musl"): [
             "cutils",
             "hardware",
             "log",
             "nativewindow",
             "sync",
         ],
-        (default, default, default): [],
+        (default, default): [],
     }),
     whole_static_libs: [
         "vulkan_lite_instance",

@@ -2,10 +2,10 @@
  * Copyright (C) 2025-2026 The Magma GPU Project
  * SPDX-License-Identifier: Apache-2.0
  *
- * Generated via:
- *   https://github.com/mesonbuild/meson/tree/master/mesonbuild/convert
+ * Generated via meson convert.  Submit patches here:
+ *   https://github.com/mesonbuild/meson
  *
- * Submit patches, do not hand-edit.
+ * Do not hand-edit.
  *
  */
 
@@ -17,7 +17,7 @@ package {
 genrule {
     name: "wsi_entrypoints_headers",
     out: [
-        "wsi_common_entrypoints.h",
+        "src/vulkan/wsi/wsi_common_entrypoints.h",
     ],
     srcs: [
         ":vk_api_xml",
@@ -25,15 +25,22 @@ genrule {
     tools: [
         "vk_entrypoints_py_binary",
     ],
+    export_include_dirs: [
+        "src",
+        "src/vulkan",
+        "src/vulkan/wsi",
+    ],
     cmd: "$(location vk_entrypoints_py_binary) --xml $(location :vk_api_xml) " +
-        "--proto --weak --out-h $(location wsi_common_entrypoints.h) --out-c " +
-        "$(genDir)/wsi_common_entrypoints.c --prefix wsi --beta false",
+        "--proto --weak --out-h $(location " +
+        "src/vulkan/wsi/wsi_common_entrypoints.h) --out-c " +
+        "$(genDir)/src/vulkan/wsi/wsi_common_entrypoints.c --prefix wsi --beta " +
+        "false",
 }
 
 genrule {
     name: "wsi_entrypoints_impl",
     out: [
-        "wsi_common_entrypoints.c",
+        "src/vulkan/wsi/wsi_common_entrypoints.c",
     ],
     srcs: [
         ":vk_api_xml",
@@ -42,8 +49,9 @@ genrule {
         "vk_entrypoints_py_binary",
     ],
     cmd: "$(location vk_entrypoints_py_binary) --xml $(location :vk_api_xml) " +
-        "--proto --weak --out-h $(genDir)/wsi_common_entrypoints.h --out-c " +
-        "$(location wsi_common_entrypoints.c) --prefix wsi --beta false",
+        "--proto --weak --out-h " +
+        "$(genDir)/src/vulkan/wsi/wsi_common_entrypoints.h --out-c $(location " +
+        "src/vulkan/wsi/wsi_common_entrypoints.c) --prefix wsi --beta false",
 }
 
 cc_library_headers {
@@ -62,6 +70,7 @@ cc_defaults {
     cflags: [
         "-DXXH_FORCE_ALIGN_CHECK=0",
         "-DXXH_FORCE_MEMORY_ACCESS=0",
+        "-fvisibility=hidden",
     ],
 }
 
@@ -72,6 +81,7 @@ cc_defaults {
     cppflags: [
         "-DXXH_FORCE_ALIGN_CHECK=0",
         "-DXXH_FORCE_MEMORY_ACCESS=0",
+        "-fvisibility=hidden",
     ],
 }
 
@@ -94,7 +104,6 @@ cc_library_static {
         "inc_include",
         "inc_src",
         "inc_src_vulkan_runtime",
-        "inc_src_vulkan_runtime_bvh",
         "inc_src_vulkan_util",
         "inc_util",
         "inc_util_c11",
@@ -119,24 +128,22 @@ cc_library_static {
         "vk_struct_type_cast",
         "wsi_entrypoints_headers",
     ],
-    generated_sources: [
-        "wsi_entrypoints_impl",
-    ],
     srcs: [
+        ":wsi_entrypoints_impl",
         "wsi_common.c",
         "wsi_common_drm.c",
         "wsi_common_headless.c",
-    ] + select((arch(), os(), soong_config_variable("aosp_mesa3d", "perfetto")), {
-        ("x86_64", "linux_glibc", default): [
+    ] + select((arch(), os()), {
+        ("x86_64", "linux_glibc"): [
             "wsi_common_display.c",
         ],
-        ("x86_64", "linux_musl", default): [
+        ("x86_64", "linux_musl"): [
             "wsi_common_display.c",
         ],
-        ("arm64", "linux_musl", default): [
+        ("arm64", "linux_musl"): [
             "wsi_common_display.c",
         ],
-        (default, default, default): [],
+        (default, default): [],
     }),
     static_libs: [
         "blake3",
@@ -162,7 +169,7 @@ cc_library_static {
     }),
     shared_libs: [
         "libdrm",
-        "libzstd",
+        "libz",
     ] + select(os(), {
         "android": [
             "libcutils",

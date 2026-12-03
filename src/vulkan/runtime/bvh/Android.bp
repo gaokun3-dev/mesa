@@ -2,16 +2,27 @@
  * Copyright (C) 2025-2026 The Magma GPU Project
  * SPDX-License-Identifier: Apache-2.0
  *
- * Generated via:
- *   https://github.com/mesonbuild/meson/tree/master/mesonbuild/convert
+ * Generated via meson convert.  Submit patches here:
+ *   https://github.com/mesonbuild/meson
  *
- * Submit patches, do not hand-edit.
+ * Do not hand-edit.
  *
  */
 
 package {
     // See: http://go/android-license-faq
     default_applicable_licenses: ["external_mesa3d_license"],
+}
+
+filegroup {
+    name: "vk_bvh_includes_1",
+    srcs: [
+        "leaf.h",
+        "vk_build_helpers.h",
+        "vk_build_interface.h",
+        "vk_bvh.h",
+        "vk_debug.h",
+    ],
 }
 
 genrule {
@@ -37,7 +48,9 @@ genrule {
         "src/vulkan/runtime",
         "src/vulkan/runtime/bvh",
     ],
-    cmd: "$(location glslangValidator) -V   --target-env spirv1.5 -x -o " +
+    cmd: "$(location glslangValidator) -V " +
+        "-Iexternal/mesa3d/src/vulkan/runtime/bvh " +
+        "-Iexternal/mesa3d/src/compiler/spirv --target-env spirv1.5 -x -o " +
         "$(location src/vulkan/runtime/bvh/hploc_internal.spv.h) $(location " +
         "hploc_internal.comp) --quiet '-P#extension GL_GOOGLE_include_directive " +
         ": require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int8 " +
@@ -83,7 +96,9 @@ genrule {
         "src/vulkan/runtime",
         "src/vulkan/runtime/bvh",
     ],
-    cmd: "$(location glslangValidator) -V   --target-env spirv1.5 -x -o " +
+    cmd: "$(location glslangValidator) -V " +
+        "-Iexternal/mesa3d/src/vulkan/runtime/bvh " +
+        "-Iexternal/mesa3d/src/compiler/spirv --target-env spirv1.5 -x -o " +
         "$(location src/vulkan/runtime/bvh/lbvh_generate_ir.spv.h) $(location " +
         "lbvh_generate_ir.comp) --quiet '-P#extension " +
         "GL_GOOGLE_include_directive : require' '-P#extension " +
@@ -129,7 +144,9 @@ genrule {
         "src/vulkan/runtime",
         "src/vulkan/runtime/bvh",
     ],
-    cmd: "$(location glslangValidator) -V   --target-env spirv1.5 -x -o " +
+    cmd: "$(location glslangValidator) -V " +
+        "-Iexternal/mesa3d/src/vulkan/runtime/bvh " +
+        "-Iexternal/mesa3d/src/compiler/spirv --target-env spirv1.5 -x -o " +
         "$(location src/vulkan/runtime/bvh/lbvh_main.spv.h) $(location " +
         "lbvh_main.comp) --quiet '-P#extension GL_GOOGLE_include_directive : " +
         "require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int8 : " +
@@ -174,7 +191,9 @@ genrule {
         "src/vulkan/runtime",
         "src/vulkan/runtime/bvh",
     ],
-    cmd: "$(location glslangValidator) -V   --target-env spirv1.5 -x -o " +
+    cmd: "$(location glslangValidator) -V " +
+        "-Iexternal/mesa3d/src/vulkan/runtime/bvh " +
+        "-Iexternal/mesa3d/src/compiler/spirv --target-env spirv1.5 -x -o " +
         "$(location src/vulkan/runtime/bvh/leaf.spv.h) $(location leaf.comp) " +
         "--quiet '-P#extension GL_GOOGLE_include_directive : require' " +
         "'-P#extension GL_EXT_shader_explicit_arithmetic_types_int8 : require' " +
@@ -219,7 +238,9 @@ genrule {
         "src/vulkan/runtime",
         "src/vulkan/runtime/bvh",
     ],
-    cmd: "$(location glslangValidator) -V   --target-env spirv1.5 -x -o " +
+    cmd: "$(location glslangValidator) -V " +
+        "-Iexternal/mesa3d/src/vulkan/runtime/bvh " +
+        "-Iexternal/mesa3d/src/compiler/spirv --target-env spirv1.5 -x -o " +
         "$(location src/vulkan/runtime/bvh/morton.spv.h) $(location " +
         "morton.comp) --quiet '-P#extension GL_GOOGLE_include_directive : " +
         "require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int8 : " +
@@ -264,7 +285,9 @@ genrule {
         "src/vulkan/runtime",
         "src/vulkan/runtime/bvh",
     ],
-    cmd: "$(location glslangValidator) -V   --target-env spirv1.5 -x -o " +
+    cmd: "$(location glslangValidator) -V " +
+        "-Iexternal/mesa3d/src/vulkan/runtime/bvh " +
+        "-Iexternal/mesa3d/src/compiler/spirv --target-env spirv1.5 -x -o " +
         "$(location src/vulkan/runtime/bvh/ploc_internal.spv.h) $(location " +
         "ploc_internal.comp) --quiet '-P#extension GL_GOOGLE_include_directive " +
         ": require' '-P#extension GL_EXT_shader_explicit_arithmetic_types_int8 " +
@@ -285,13 +308,4 @@ genrule {
         "GL_KHR_shader_subgroup_vote : require' '-P#extension " +
         "GL_EXT_shader_atomic_int64 : require' '-P#extension " +
         "GL_EXT_spirv_intrinsics : require'",
-}
-
-cc_library_headers {
-    name: "inc_src_vulkan_runtime_bvh",
-    vendor: true,
-    host_supported: true,
-    export_include_dirs: [
-        ".",
-    ],
 }

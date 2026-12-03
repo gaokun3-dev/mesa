@@ -2,16 +2,30 @@
  * Copyright (C) 2025-2026 The Magma GPU Project
  * SPDX-License-Identifier: Apache-2.0
  *
- * Generated via:
- *   https://github.com/mesonbuild/meson/tree/master/mesonbuild/convert
+ * Generated via meson convert.  Submit patches here:
+ *   https://github.com/mesonbuild/meson
  *
- * Submit patches, do not hand-edit.
+ * Do not hand-edit.
  *
  */
 
 package {
     // See: http://go/android-license-faq
     default_applicable_licenses: ["external_mesa3d_license"],
+}
+
+filegroup {
+    name: "nir_algebraic.py",
+    srcs: [
+        "nir_algebraic.py",
+    ],
+}
+
+filegroup {
+    name: "nir_opcodes.py",
+    srcs: [
+        "nir_opcodes.py",
+    ],
 }
 
 python_binary_host {
@@ -126,13 +140,18 @@ python_binary_host {
 genrule {
     name: "nir_builder_opcodes.h",
     out: [
-        "nir_builder_opcodes.h",
+        "src/compiler/nir/nir_builder_opcodes.h",
     ],
     tools: [
         "nir_builder_opcodes_h_py_binary",
     ],
+    export_include_dirs: [
+        "src",
+        "src/compiler",
+        "src/compiler/nir",
+    ],
     cmd: "$(location nir_builder_opcodes_h_py_binary) > $(location " +
-        "nir_builder_opcodes.h)",
+        "src/compiler/nir/nir_builder_opcodes.h)",
 }
 
 genrule {
@@ -162,25 +181,35 @@ genrule {
 genrule {
     name: "nir_intrinsics.h",
     out: [
-        "nir_intrinsics.h",
+        "src/compiler/nir/nir_intrinsics.h",
     ],
     tools: [
         "nir_intrinsics_h_py_binary",
     ],
+    export_include_dirs: [
+        "src",
+        "src/compiler",
+        "src/compiler/nir",
+    ],
     cmd: "$(location nir_intrinsics_h_py_binary) --out $(location " +
-        "nir_intrinsics.h)",
+        "src/compiler/nir/nir_intrinsics.h)",
 }
 
 genrule {
     name: "nir_intrinsics_indices.h",
     out: [
-        "nir_intrinsics_indices.h",
+        "src/compiler/nir/nir_intrinsics_indices.h",
     ],
     tools: [
         "nir_intrinsics_indices_h_py_binary",
     ],
+    export_include_dirs: [
+        "src",
+        "src/compiler",
+        "src/compiler/nir",
+    ],
     cmd: "$(location nir_intrinsics_indices_h_py_binary) --out $(location " +
-        "nir_intrinsics_indices.h)",
+        "src/compiler/nir/nir_intrinsics_indices.h)",
 }
 
 genrule {
@@ -197,12 +226,18 @@ genrule {
 genrule {
     name: "nir_opcodes.h",
     out: [
-        "nir_opcodes.h",
+        "src/compiler/nir/nir_opcodes.h",
     ],
     tools: [
         "nir_opcodes_h_py_binary",
     ],
-    cmd: "$(location nir_opcodes_h_py_binary) > $(location nir_opcodes.h)",
+    export_include_dirs: [
+        "src",
+        "src/compiler",
+        "src/compiler/nir",
+    ],
+    cmd: "$(location nir_opcodes_h_py_binary) > $(location " +
+        "src/compiler/nir/nir_opcodes.h)",
 }
 
 genrule {
@@ -233,6 +268,7 @@ cc_defaults {
     cflags: [
         "-DXXH_FORCE_ALIGN_CHECK=0",
         "-DXXH_FORCE_MEMORY_ACCESS=0",
+        "-fvisibility=hidden",
     ],
 }
 
@@ -243,6 +279,7 @@ cc_defaults {
     cppflags: [
         "-DXXH_FORCE_ALIGN_CHECK=0",
         "-DXXH_FORCE_MEMORY_ACCESS=0",
+        "-fvisibility=hidden",
     ],
 }
 
@@ -284,13 +321,11 @@ cc_library_static {
         "shader_stats.h",
         "u_format_gen.h",
     ],
-    generated_sources: [
-        "nir_constant_expressions.c",
-        "nir_intrinsic.c",
-        "nir_opcodes.c",
-        "nir_opt_algebraic",
-    ],
     srcs: [
+        ":nir_constant_expressions.c",
+        ":nir_intrinsic.c",
+        ":nir_opcodes.c",
+        ":nir_opt_algebraic",
         "nir.c",
         "nir_builder.c",
         "nir_builtin_builder.c",
@@ -543,7 +578,7 @@ cc_library_static {
     }),
     shared_libs: [
         "libdrm",
-        "libzstd",
+        "libz",
     ] + select(os(), {
         "android": [
             "libcutils",

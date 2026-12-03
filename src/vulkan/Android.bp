@@ -2,30 +2,16 @@
  * Copyright (C) 2025-2026 The Magma GPU Project
  * SPDX-License-Identifier: Apache-2.0
  *
- * Generated via:
- *   https://github.com/mesonbuild/meson/tree/master/mesonbuild/convert
+ * Generated via meson convert.  Submit patches here:
+ *   https://github.com/mesonbuild/meson
  *
- * Submit patches, do not hand-edit.
+ * Do not hand-edit.
  *
  */
 
 package {
     // See: http://go/android-license-faq
     default_applicable_licenses: ["external_mesa3d_license"],
-}
-
-filegroup {
-    name: "vulkan-android_sym",
-    srcs: [
-        "vulkan-android.sym",
-    ],
-}
-
-filegroup {
-    name: "vulkan_sym",
-    srcs: [
-        "vulkan.sym",
-    ],
 }
 
 cc_defaults {
@@ -37,16 +23,22 @@ cc_defaults {
             "-DVK_USE_PLATFORM_ANDROID_KHR",
         ],
         default: [],
-    }) + select((arch(), os(), soong_config_variable("aosp_mesa3d", "perfetto")), {
-        ("x86_64", "linux_glibc", default): [
+    }) + select((arch(), os()), {
+        ("x86_64", "linux_glibc"): [
             "-DVK_USE_PLATFORM_DISPLAY_KHR",
         ],
-        ("x86_64", "linux_musl", default): [
+        ("x86_64", "linux_musl"): [
             "-DVK_USE_PLATFORM_DISPLAY_KHR",
         ],
-        ("arm64", "linux_musl", default): [
+        ("arm64", "linux_musl"): [
             "-DVK_USE_PLATFORM_DISPLAY_KHR",
         ],
-        (default, default, default): [],
+        (default, default): [],
+    }),
+    cppflags: select(os(), {
+        "android": [
+            "-DVK_USE_PLATFORM_ANDROID_KHR",
+        ],
+        default: [],
     }),
 }

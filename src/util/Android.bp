@@ -2,10 +2,10 @@
  * Copyright (C) 2025-2026 The Magma GPU Project
  * SPDX-License-Identifier: Apache-2.0
  *
- * Generated via:
- *   https://github.com/mesonbuild/meson/tree/master/mesonbuild/convert
+ * Generated via meson convert.  Submit patches here:
+ *   https://github.com/mesonbuild/meson
  *
- * Submit patches, do not hand-edit.
+ * Do not hand-edit.
  *
  */
 
@@ -46,6 +46,18 @@ python_binary_host {
 }
 
 python_binary_host {
+    name: "glsl2spirv_py_binary",
+    main: "glsl2spirv.py",
+    srcs: [
+        "glsl2spirv.py",
+    ],
+    libs: [
+        "mako",
+        "pyyaml",
+    ],
+}
+
+python_binary_host {
     name: "process_shader_stats_py_binary",
     main: "process_shader_stats.py",
     srcs: [
@@ -60,7 +72,7 @@ python_binary_host {
 genrule {
     name: "driconf_static.h",
     out: [
-        "driconf_static.h",
+        "src/util/driconf_static.h",
     ],
     srcs: [
         "00-mesa-defaults.conf",
@@ -68,8 +80,12 @@ genrule {
     tools: [
         "driconf_static_py_binary",
     ],
+    export_include_dirs: [
+        "src",
+        "src/util",
+    ],
     cmd: "$(location driconf_static_py_binary) $(location 00-mesa-defaults.conf) " +
-        "$(location driconf_static.h)",
+        "$(location src/util/driconf_static.h)",
 }
 
 genrule {
@@ -86,7 +102,7 @@ genrule {
 genrule {
     name: "shader_stats.h",
     out: [
-        "shader_stats.h",
+        "src/util/shader_stats.h",
     ],
     srcs: [
         "shader_stats.rnc",
@@ -95,9 +111,13 @@ genrule {
     tools: [
         "process_shader_stats_py_binary",
     ],
+    export_include_dirs: [
+        "src",
+        "src/util",
+    ],
     cmd: "$(location process_shader_stats_py_binary) $(location " +
         "shader_stats.rnc) $(location shader_stats.xml) > $(location " +
-        "shader_stats.h)",
+        "src/util/shader_stats.h)",
 }
 
 cc_defaults {
@@ -110,6 +130,72 @@ cc_defaults {
 }
 
 cc_defaults {
+    name: "mesa_util_c_flags",
+    vendor: true,
+    host_supported: true,
+    cflags: [
+        "-fvisibility=hidden",
+    ],
+}
+
+cc_defaults {
+    name: "mesa_util_clflush_c_flags",
+    vendor: true,
+    host_supported: true,
+    cflags: select(arch(), {
+        "x86_64": [
+            "-fvisibility=hidden",
+        ],
+        "x86": [
+            "-fvisibility=hidden",
+        ],
+        default: [],
+    }),
+}
+
+cc_defaults {
+    name: "mesa_util_clflushopt_c_flags",
+    vendor: true,
+    host_supported: true,
+    cflags: select(arch(), {
+        "x86_64": [
+            "-fvisibility=hidden",
+        ],
+        "x86": [
+            "-fvisibility=hidden",
+        ],
+        default: [],
+    }),
+}
+
+cc_defaults {
+    name: "mesa_util_cpp_flags",
+    vendor: true,
+    host_supported: true,
+    cppflags: [
+        "-fvisibility=hidden",
+    ],
+}
+
+cc_defaults {
+    name: "mesa_util_simd_c_flags",
+    vendor: true,
+    host_supported: true,
+    cflags: [
+        "-fvisibility=hidden",
+    ],
+}
+
+cc_defaults {
+    name: "parson_c_flags",
+    vendor: true,
+    host_supported: true,
+    cflags: [
+        "-fvisibility=hidden",
+    ],
+}
+
+cc_defaults {
     name: "xmlconfig_c_flags",
     vendor: true,
     host_supported: true,
@@ -118,6 +204,7 @@ cc_defaults {
         "-DSYSCONFDIR=\"/usr/local/etc\"",
         "-DXXH_FORCE_ALIGN_CHECK=0",
         "-DXXH_FORCE_MEMORY_ACCESS=0",
+        "-fvisibility=hidden",
     ],
 }
 
@@ -128,6 +215,7 @@ cc_defaults {
     cppflags: [
         "-DXXH_FORCE_ALIGN_CHECK=0",
         "-DXXH_FORCE_MEMORY_ACCESS=0",
+        "-fvisibility=hidden",
     ],
 }
 
@@ -143,21 +231,17 @@ cc_library_static {
         "aosp_mesa3d_c_project_args",
         "aosp_mesa3d_cpp_link_args",
         "aosp_mesa3d_cpp_project_args",
+        "mesa_util_c_flags",
+        "mesa_util_cpp_flags",
     ],
     header_libs: [
         "inc_include",
-        "inc_src_util_format",
+        "inc_src_util",
+        "inc_src_util_perf",
+        "inc_src_util_sha1",
         "inc_util",
         "inc_util_c11",
-        "sha1_h_headers",
-        "u_trace_h_headers",
-        "u_trace_priv_h_headers",
-    ] + select((os(), soong_config_variable("aosp_mesa3d", "perfetto")), {
-        ("android", "true"): [
-            "u_perfetto_h_headers",
-        ],
-        (default, default): [],
-    }) + select(os(), {
+    ] + select(os(), {
         "android": [
             "hwvulkan_headers",
         ],
@@ -168,13 +252,11 @@ cc_library_static {
         "u_format_gen.h",
         "u_format_pack.h",
     ],
-    generated_sources: [
-        "format_srgb",
-        "u_format_table.c",
-    ],
     srcs: [
-        ":files_mesa_format_impl",
-        ":u_trace_c_impl",
+        ":files_mesa_format",
+        ":files_mesa_util",
+        ":format_srgb",
+        ":u_format_table.c",
         "anon_file.c",
         "bitscan.c",
         "blob.c",
@@ -255,11 +337,16 @@ cc_library_static {
         ],
         ("arm64", "linux_musl"): [
             "cache_ops_aarch64.c",
+            "u_debug_stack.c",
+            "u_debug_symbol.c",
         ],
-        (default, default): [],
-    }) + select((os(), soong_config_variable("aosp_mesa3d", "perfetto")), {
-        ("android", "true"): [
-            ":u_perfetto_cc_impl",
+        ("x86_64", "linux_glibc"): [
+            "u_debug_stack.c",
+            "u_debug_symbol.c",
+        ],
+        ("x86_64", "linux_musl"): [
+            "u_debug_stack.c",
+            "u_debug_symbol.c",
         ],
         (default, default): [],
     }) + select(os(), {
@@ -267,20 +354,6 @@ cc_library_static {
             "u_debug_stack_android.cpp",
         ],
         default: [],
-    }) + select((arch(), os(), soong_config_variable("aosp_mesa3d", "perfetto")), {
-        ("x86_64", "linux_glibc", default): [
-            "u_debug_stack.c",
-            "u_debug_symbol.c",
-        ],
-        ("x86_64", "linux_musl", default): [
-            "u_debug_stack.c",
-            "u_debug_symbol.c",
-        ],
-        ("arm64", "linux_musl", default): [
-            "u_debug_stack.c",
-            "u_debug_symbol.c",
-        ],
-        (default, default, default): [],
     }),
     static_libs: [
         "blake3",
@@ -304,7 +377,7 @@ cc_library_static {
     }),
     shared_libs: [
         "libdrm",
-        "libzstd",
+        "libz",
     ] + select(os(), {
         "android": [
             "libcutils",
@@ -325,6 +398,7 @@ cc_library_static {
     defaults: [
         "aosp_mesa3d_c_link_args",
         "aosp_mesa3d_c_project_args",
+        "mesa_util_clflush_c_flags",
         "no_override_init_args",
     ],
     header_libs: select(arch(), {
@@ -358,6 +432,7 @@ cc_library_static {
         "aosp_mesa3d_c_link_args",
         "aosp_mesa3d_c_project_args",
         "clflushopt_args",
+        "mesa_util_clflushopt_c_flags",
         "no_override_init_args",
     ],
     header_libs: select(arch(), {
@@ -391,6 +466,7 @@ cc_library_static {
         "_trial_msvc",
         "aosp_mesa3d_c_link_args",
         "aosp_mesa3d_c_project_args",
+        "mesa_util_simd_c_flags",
         "sse41_args",
     ],
     header_libs: [
@@ -410,6 +486,7 @@ cc_library_static {
     defaults: [
         "aosp_mesa3d_c_link_args",
         "aosp_mesa3d_c_project_args",
+        "parson_c_flags",
     ],
     srcs: [
         "parson.c",
@@ -473,7 +550,7 @@ cc_library_static {
     }),
     shared_libs: [
         "libdrm",
-        "libzstd",
+        "libz",
     ] + select(os(), {
         "android": [
             "libcutils",

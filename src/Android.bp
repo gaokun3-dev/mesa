@@ -2,10 +2,10 @@
  * Copyright (C) 2025-2026 The Magma GPU Project
  * SPDX-License-Identifier: Apache-2.0
  *
- * Generated via:
- *   https://github.com/mesonbuild/meson/tree/master/mesonbuild/convert
+ * Generated via meson convert.  Submit patches here:
+ *   https://github.com/mesonbuild/meson
  *
- * Submit patches, do not hand-edit.
+ * Do not hand-edit.
  *
  */
 
@@ -17,12 +17,15 @@ package {
 genrule {
     name: "git_sha1.h",
     out: [
-        "git_sha1.h",
+        "src/git_sha1.h",
     ],
     tools: [
         "git_sha1_py_binary",
     ],
-    cmd: "$(location git_sha1_py_binary) --output $(location git_sha1.h)",
+    export_include_dirs: [
+        "src",
+    ],
+    cmd: "$(location git_sha1_py_binary) --output $(location src/git_sha1.h)",
 }
 
 cc_library_headers {

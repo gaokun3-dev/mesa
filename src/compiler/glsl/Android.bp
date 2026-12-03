@@ -2,10 +2,10 @@
  * Copyright (C) 2025-2026 The Magma GPU Project
  * SPDX-License-Identifier: Apache-2.0
  *
- * Generated via:
- *   https://github.com/mesonbuild/meson/tree/master/mesonbuild/convert
+ * Generated via meson convert.  Submit patches here:
+ *   https://github.com/mesonbuild/meson
  *
- * Submit patches, do not hand-edit.
+ * Do not hand-edit.
  *
  */
 
@@ -22,9 +22,16 @@ filegroup {
 }
 
 filegroup {
-    name: "ir_expression_operation_py",
+    name: "float32_glsl_file",
     srcs: [
-        "ir_expression_operation.py",
+        "float32.glsl",
+    ],
+}
+
+filegroup {
+    name: "float64_glsl_file",
+    srcs: [
+        "float64.glsl",
     ],
 }
 
@@ -32,7 +39,7 @@ python_binary_host {
     name: "ir_expression_operation_py_binary",
     main: "ir_expression_operation.py",
     srcs: [
-        ":ir_expression_operation_py",
+        "ir_expression_operation.py",
     ],
     libs: [
         "mako",

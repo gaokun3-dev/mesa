@@ -2,10 +2,10 @@
  * Copyright (C) 2025-2026 The Magma GPU Project
  * SPDX-License-Identifier: Apache-2.0
  *
- * Generated via:
- *   https://github.com/mesonbuild/meson/tree/master/mesonbuild/convert
+ * Generated via meson convert.  Submit patches here:
+ *   https://github.com/mesonbuild/meson
  *
- * Submit patches, do not hand-edit.
+ * Do not hand-edit.
  *
  */
 
@@ -15,21 +15,15 @@ package {
 }
 
 filegroup {
-    name: "noop_pipe_c_impl",
+    name: "files_libgallium_3",
     srcs: [
         "noop_pipe.c",
-    ],
-}
-
-filegroup {
-    name: "noop_state_c_impl",
-    srcs: [
         "noop_state.c",
     ],
 }
 
 cc_library_headers {
-    name: "noop_public_h_headers",
+    name: "inc_src_gallium_auxiliary_driver_noop",
     vendor: true,
     host_supported: true,
     export_include_dirs: [
