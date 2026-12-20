@@ -1,0 +1,149 @@
+/*
+ * Copyright (C) 2025-2026 The Magma GPU Project
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Generated via meson convert.  Submit patches here:
+ *   https://github.com/mesonbuild/meson
+ *
+ * Do not hand-edit.
+ *
+ */
+
+package {
+    // See: http://go/android-license-faq
+    default_applicable_licenses: ["external_mesa3d_license"],
+}
+
+cc_library_headers {
+    name: "inc_connection_manager",
+    vendor: true,
+    host_supported: true,
+    export_include_dirs: [
+        ".",
+    ],
+}
+
+cc_defaults {
+    name: "connection_manager_c_flags",
+    vendor: true,
+    host_supported: true,
+    cflags: [
+        "-DXXH_FORCE_ALIGN_CHECK=0",
+        "-DXXH_FORCE_MEMORY_ACCESS=0",
+    ],
+}
+
+cc_defaults {
+    name: "connection_manager_cpp_flags",
+    vendor: true,
+    host_supported: true,
+    cppflags: [
+        "-DXXH_FORCE_ALIGN_CHECK=0",
+        "-DXXH_FORCE_MEMORY_ACCESS=0",
+    ],
+}
+
+cc_library_static {
+    name: "connection_manager",
+    vendor: true,
+    c_std: "c11",
+    cpp_std: "c++17",
+    host_supported: true,
+    defaults: [
+        "_trial_c",
+        "_trial_msvc",
+        "_trial_soong_c",
+        "_trial_soong_cpp",
+        "aosp_mesa3d_c_link_args",
+        "aosp_mesa3d_c_project_args",
+        "aosp_mesa3d_cpp_link_args",
+        "aosp_mesa3d_cpp_project_args",
+        "connection_manager_c_flags",
+        "connection_manager_cpp_flags",
+        "gfxstream_guest_args",
+        "vulkan_wsi_list",
+    ],
+    header_libs: [
+        "inc_aemu",
+        "inc_connection_manager",
+        "inc_goldfish_address_space",
+        "inc_guest_iostream",
+        "inc_include",
+        "inc_platform_virtgpu",
+        "inc_src",
+        "inc_util",
+        "inc_util_c11",
+    ] + select(os(), {
+        "android": [
+            "hwvulkan_headers",
+        ],
+        default: [],
+    }),
+    generated_headers: [
+        "shader_stats.h",
+        "u_format_gen.h",
+    ],
+    srcs: [
+        "GfxStreamConnection.cpp",
+        "GfxStreamConnectionManager.cpp",
+        "VirtioGpuPipeStream.cpp",
+    ] + select(os(), {
+        "android": [
+            "QemuPipeStream.cpp",
+        ],
+        default: [],
+    }) + select((arch(), os()), {
+        ("x86_64", "linux_glibc"): [
+            "QemuPipeStreamStub.cpp",
+        ],
+        ("x86_64", "linux_musl"): [
+            "QemuPipeStreamStub.cpp",
+        ],
+        ("arm64", "linux_musl"): [
+            "QemuPipeStreamStub.cpp",
+        ],
+        (default, default): [],
+    }),
+    static_libs: [
+        "blake3",
+        "gfxstream_vulkan_mapper",
+        "goldfish_address_space",
+        "libqemupipe.ranchu",
+        "libvirtgpu_kumquat_ffi",
+        "mesa_util",
+        "mesa_util_c11",
+        "mesa_util_simd",
+        "platform_virtgpu",
+        "platform_virtgpu_drm",
+        "platform_virtgpu_kumquat",
+        "vulkan_util",
+    ] + select((os(), soong_config_variable("aosp_mesa3d", "perfetto")), {
+        ("android", "true"): [
+            "libperfetto_client_experimental",
+        ],
+        (default, default): [],
+    }) + select(arch(), {
+        "x86_64": [
+            "mesa_util_clflush",
+            "mesa_util_clflushopt",
+        ],
+        "x86": [
+            "mesa_util_clflush",
+            "mesa_util_clflushopt",
+        ],
+        default: [],
+    }),
+    shared_libs: [
+        "libdrm",
+        "libz",
+    ] + select(os(), {
+        "android": [
+            "libcutils",
+            "libhardware",
+            "liblog",
+            "libnativewindow",
+            "libsync",
+        ],
+        default: [],
+    }),
+}
