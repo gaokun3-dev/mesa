@@ -3409,6 +3409,7 @@ tu_shader_init(struct tu_device *dev, const void *key_data, size_t key_size)
    vk_pipeline_cache_object_init(&dev->vk, &shader->base,
                                  &tu_shader_ops, obj_key_data, key_size);
 
+   shader->const_state.dynamic_offset_loc = UINT32_MAX;
    shader->const_state.fdm_ubo.idx = -1;
    shader->const_state.dynamic_offsets_ubo.idx = -1;
    shader->const_state.inline_uniforms_ubo.idx = -1;
