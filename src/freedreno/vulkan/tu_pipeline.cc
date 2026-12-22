@@ -449,18 +449,28 @@ tu6_emit_dynamic_offset(struct tu_cs *cs,
       if (shader->const_state.dynamic_offset_loc == UINT32_MAX)
          return;
 
-      tu_cs_emit_pkt7(cs, tu6_stage2opcode(xs->type), 3 + phys_dev->usable_sets);
-      tu_cs_emit(cs, CP_LOAD_STATE6_0_DST_OFF(shader->const_state.dynamic_offset_loc / 4) |
+      uint32_t offset = shader->const_state.dynamic_offset_loc / 4;
+      if (xs->constlen <= offset)
+         return;
+
+      uint32_t num_units =
+         MIN2(DIV_ROUND_UP(phys_dev->usable_sets, 4), xs->constlen - offset);
+      uint32_t num_dwords = num_units * 4;
+
+      tu_cs_emit_pkt7(cs, tu6_stage2opcode(xs->type), 3 + num_dwords);
+      tu_cs_emit(cs, CP_LOAD_STATE6_0_DST_OFF(offset) |
                CP_LOAD_STATE6_0_STATE_TYPE(ST6_CONSTANTS) |
                CP_LOAD_STATE6_0_STATE_SRC(SS6_DIRECT) |
                CP_LOAD_STATE6_0_STATE_BLOCK(tu6_stage2shadersb(xs->type)) |
-               CP_LOAD_STATE6_0_NUM_UNIT(DIV_ROUND_UP(phys_dev->usable_sets, 4)));
+               CP_LOAD_STATE6_0_NUM_UNIT(num_units));
       tu_cs_emit(cs, CP_LOAD_STATE6_1_EXT_SRC_ADDR(0));
       tu_cs_emit(cs, CP_LOAD_STATE6_2_EXT_SRC_ADDR_HI(0));
 
-      for (unsigned i = 0; i < phys_dev->usable_sets; i++) {
+      for (unsigned i = 0; i < num_dwords; i++) {
          unsigned dynamic_offset_start =
-            program->dynamic_descriptor_offsets[i] / (FDL6_TEX_CONST_DWORDS * 4);
+            i < phys_dev->usable_sets
+               ? program->dynamic_descriptor_offsets[i] / (FDL6_TEX_CONST_DWORDS * 4)
+               : 0;
          tu_cs_emit(cs, dynamic_offset_start);
       }
    }
